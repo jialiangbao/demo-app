@@ -246,16 +246,14 @@ jobs:
           echo "Integration test:  ${{ needs.integration-test.result }}"
           echo "Deploy to test:    ${{ needs.deploy.result }}"
 
-          FAILURES=0
-          for job in backend-test frontend-build; do
-            if [ "${{ needs[${job}].result }}" != "success" ] && \
-               [ "${{ needs[${job}].result }}" != "skipped" ]; then
-              FAILURES=1
-            fi
-          done
-
-          if [ "$FAILURES" = "1" ]; then
-            echo "CI pipeline has failures"
+          if [ "${{ needs.backend-test.result }}" != "success" ] && \
+             [ "${{ needs.backend-test.result }}" != "skipped" ]; then
+            echo "FAIL: backend-test"
+            exit 1
+          fi
+          if [ "${{ needs.frontend-build.result }}" != "success" ] && \
+             [ "${{ needs.frontend-build.result }}" != "skipped" ]; then
+            echo "FAIL: frontend-build"
             exit 1
           fi
           echo "CI pipeline passed!"
