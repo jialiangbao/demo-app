@@ -1,0 +1,11 @@
+# Simplified Chinese translations for demo project.
+msgid ""
+msgstr ""
+"Language: zh-hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Invalid username or password."
+msgstr "用户名或密码错误。"
+
+msgid "Welcome, %(username)s!"
+msgstr "欢迎, %(username)s！"

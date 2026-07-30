@@ -1,0 +1,23 @@
+{
+  "appTitle": "Demo App",
+  "login": "Login",
+  "logout": "Logout",
+  "username": "Username",
+  "password": "Password",
+  "confirmPassword": "Confirm Password",
+  "email": "Email",
+  "register": "Register",
+  "noAccount": "Don't have an account?",
+  "hasAccount": "Already have an account?",
+  "registerNow": "Register now",
+  "loginNow": "Login now",
+  "dashboard": "Dashboard",
+  "welcomeMessage": "Welcome, {username}!",
+  "loginSuccess": "Login successful!",
+  "registerSuccess": "Registration successful!",
+  "logoutSuccess": "Logged out successfully.",
+  "profileInfo": "Profile Info",
+  "userId": "User ID",
+  "joinedDate": "Joined",
+  "pleaseLogin": "Please login to continue"
+}

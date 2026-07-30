@@ -1,0 +1,198 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE_TAG: sha-${{ github.sha }}
+
+jobs:
+  # =========================================================
+  # Backend: Test
+  # =========================================================
+  backend-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-django
+
+      - name: Run backend tests
+        env:
+          DJANGO_DEBUG: "true"
+          DB_ENGINE: sqlite
+        run: |
+          python -m pytest tests/ -v --tb=short
+
+  # =========================================================
+  # Frontend: Build check
+  # =========================================================
+  frontend-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+  # =========================================================
+  # Docker: Build & Push images (main branch only)
+  # =========================================================
+  build-push:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    needs: [backend-test, frontend-build]
+    strategy:
+      matrix:
+        include:
+          - image: demo-backend
+            context: .
+            file: ./Dockerfile
+          - image: demo-frontend
+            context: ./frontend
+            file: ./frontend/Dockerfile
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ env.IMAGE_TAG }}
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:latest
+          build-args: |
+            VITE_API_BASE_URL=/api
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/amd64
+
+  # =========================================================
+  # Deploy to test machine (main branch only)
+  # =========================================================
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    needs: [build-push]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install SSH Key
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          known_hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
+          if_key_exists: fail
+
+      - name: Deploy to test machine
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ vars.TEST_HOST }}
+          username: ${{ vars.TEST_USER }}
+          port: ${{ vars.TEST_PORT || '22' }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          command_timeout: 600s
+          script_stop: true
+          script: |
+            set -euo pipefail
+
+            DEPLOY_DIR="${{ vars.TEST_DEPLOY_PATH }}"
+            GH_OWNER="${{ github.repository_owner }}"
+            IMG_TAG="${{ env.IMAGE_TAG }}"
+
+            mkdir -p "$DEPLOY_DIR"
+            cd "$DEPLOY_DIR"
+
+            echo "==> Pulling images..."
+            docker pull ghcr.io/${GH_OWNER}/demo-backend:${IMG_TAG} || true
+            docker pull ghcr.io/${GH_OWNER}/demo-frontend:${IMG_TAG} || true
+
+            echo "==> Tagging as latest..."
+            docker tag ghcr.io/${GH_OWNER}/demo-backend:${IMG_TAG}  ghcr.io/${GH_OWNER}/demo-backend:latest  2>/dev/null || true
+            docker tag ghcr.io/${GH_OWNER}/demo-frontend:${IMG_TAG} ghcr.io/${GH_OWNER}/demo-frontend:latest 2>/dev/null || true
+
+            echo "==> Restarting services..."
+            GH_REPO_OWNER=${GH_OWNER} IMAGE_TAG=${IMG_TAG} docker compose up -d --remove-orphans
+
+            echo "==> Clean up old images..."
+            docker image prune -f
+
+            echo "==> Deploy completed: ${IMG_TAG}"
+
+  # =========================================================
+  # Summary
+  # =========================================================
+  ci-summary:
+    runs-on: ubuntu-latest
+    needs: [backend-test, frontend-build, build-push, deploy]
+    if: always()
+    steps:
+      - name: Check results
+        run: |
+          echo "Backend tests: ${{ needs.backend-test.result }}"
+          echo "Frontend build: ${{ needs.frontend-build.result }}"
+          echo "Image push: ${{ needs.build-push.result }}"
+          echo "Deploy: ${{ needs.deploy.result }}"
+
+          FAILURES=0
+          for job in backend-test frontend-build; do
+            if [ "${{ needs[${job}].result }}" != "success" ] && \
+               [ "${{ needs[${job}].result }}" != "skipped" ]; then
+              FAILURES=1
+            fi
+          done
+
+          if [ "$FAILURES" = "1" ]; then
+            echo "CI pipeline has failures"
+            exit 1
+          fi
+          echo "CI pipeline passed!"

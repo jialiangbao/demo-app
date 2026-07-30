@@ -1,0 +1,23 @@
+{
+  "appTitle": "演示应用",
+  "login": "登录",
+  "logout": "退出登录",
+  "username": "用户名",
+  "password": "密码",
+  "confirmPassword": "确认密码",
+  "email": "邮箱",
+  "register": "注册",
+  "noAccount": "还没有账号？",
+  "hasAccount": "已有账号？",
+  "registerNow": "立即注册",
+  "loginNow": "立即登录",
+  "dashboard": "仪表盘",
+  "welcomeMessage": "欢迎, {username}！",
+  "loginSuccess": "登录成功！",
+  "registerSuccess": "注册成功！",
+  "logoutSuccess": "已退出登录。",
+  "profileInfo": "个人信息",
+  "userId": "用户ID",
+  "joinedDate": "注册时间",
+  "pleaseLogin": "请登录后继续"
+}
