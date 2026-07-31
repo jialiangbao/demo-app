@@ -37,11 +37,32 @@ export async function findI18nLeaks(page) {
  */
 export async function mockApi(page, overrides = {}) {
   await page.route('**/api/**', async (route) => {
-    const url = new URL(route.request().url);
-    const path = url.pathname;
-    const method = route.request().method;
+    const requestUrl = route.request().url();
 
-    // --- Auth endpoints ---
+    // Safely parse URL — relative/about:blank/data: URLs cause Invalid URL error
+    let path, method;
+    try {
+      const url = new URL(requestUrl);
+      path = url.pathname;
+      method = route.request().method;
+    } catch {
+      // Can't parse URL — pass through
+      return route.continue();
+    }
+
+    // Only intercept /api/* paths
+    if (!path.startsWith('/api/')) return route.continue();
+
+    // --- Overrides from test (check before defaults so they can override) ---
+    if (overrides[`${method} ${path}`]) {
+      const override = overrides[`${method} ${path}`];
+      return route.fulfill({
+        status: override.status || 200,
+        contentType: 'application/json',
+        body: JSON.stringify(override.body || {}),
+      });
+    }
+
     if (path === '/api/auth/login/') {
       return route.fulfill({
         status: 200,
@@ -76,16 +97,6 @@ export async function mockApi(page, overrides = {}) {
           email: 'test@example.com',
           date_joined: '2026-01-15T08:00:00Z',
         }),
-      });
-    }
-
-    // --- Overrides from test ---
-    if (overrides[`${method} ${path}`]) {
-      const override = overrides[`${method} ${path}`];
-      return route.fulfill({
-        status: override.status || 200,
-        contentType: 'application/json',
-        body: JSON.stringify(override.body || {}),
       });
     }
 

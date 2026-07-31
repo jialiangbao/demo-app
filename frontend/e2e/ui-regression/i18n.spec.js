@@ -8,6 +8,13 @@
  */
 import { test, expect } from '@playwright/test';
 import { LOCALES, findI18nLeaks, mockApi, seedStorage } from './helpers.js';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const enLocale = JSON.parse(readFileSync(resolve(__dirname, '../../src/locales/en.json'), 'utf-8'));
+const zhLocale = JSON.parse(readFileSync(resolve(__dirname, '../../src/locales/zh-CN.json'), 'utf-8'));
 
 test.describe('i18n locale switching', () => {
   test('switching locale on login page updates text', async ({ page }) => {
@@ -35,66 +42,40 @@ test.describe('i18n locale switching', () => {
     await seedStorage(page, { locale: 'zh-CN', authed: true });
     await mockApi(page);
 
-    await page.goto('/login');
-    await expect(page.locator('.login-title')).toHaveText('登录');
-
-    // Navigate to dashboard (will auto-redirect since authed)
+    // Go to dashboard directly (authed users are redirected away from /login)
     await page.goto('/dashboard');
     await expect(page.locator('.dashboard h2')).toHaveText('仪表盘');
   });
 });
 
 test.describe('i18n key parity', () => {
-  test('en and zh-CN locale files have matching keys', async ({ page }) => {
-    // Navigate to trigger locale loading, then check the i18n instance
-    await seedStorage(page, { locale: 'en' });
-    await mockApi(page);
-    await page.goto('/login');
-    await page.waitForSelector('.login-card', { state: 'visible' });
-
-    // Access the vue-i18n instance via the Vue app
-    const result = await page.evaluate(() => {
-      // @ts-ignore
-      const app = document.getElementById('app').__vue_app__;
-      const i18n = app.config.globalProperties.$i18n;
-
-      const enMessages = i18n.messages.en;
-      const zhMessages = i18n.messages['zh-CN'];
-
-      /**
-       * Flatten a nested object to dot-notation keys.
-       */
-      function flattenKeys(obj, prefix = '') {
-        const keys = [];
-        for (const [k, v] of Object.entries(obj)) {
-          const full = prefix ? `${prefix}.${k}` : k;
-          if (typeof v === 'object' && v !== null && !Array.isArray(v)) {
-            keys.push(...flattenKeys(v, full));
-          } else {
-            keys.push(full);
-          }
+  test('en and zh-CN locale files have matching keys', async () => {
+    /**
+     * Flatten a nested object to dot-notation keys.
+     */
+    function flattenKeys(obj, prefix = '') {
+      const keys = [];
+      for (const [k, v] of Object.entries(obj)) {
+        const full = prefix ? `${prefix}.${k}` : k;
+        if (typeof v === 'object' && v !== null && !Array.isArray(v)) {
+          keys.push(...flattenKeys(v, full));
+        } else {
+          keys.push(full);
         }
-        return keys;
       }
+      return keys;
+    }
 
-      const enKeys = new Set(flattenKeys(enMessages));
-      const zhKeys = new Set(flattenKeys(zhMessages));
+    const enKeys = new Set(flattenKeys(enLocale));
+    const zhKeys = new Set(flattenKeys(zhLocale));
 
-      const onlyInEn = [...enKeys].filter((k) => !zhKeys.has(k));
-      const onlyInZh = [...zhKeys].filter((k) => !enKeys.has(k));
+    const onlyInEn = [...enKeys].filter((k) => !zhKeys.has(k));
+    const onlyInZh = [...zhKeys].filter((k) => !enKeys.has(k));
 
-      return {
-        enCount: enKeys.size,
-        zhCount: zhKeys.size,
-        onlyInEn,
-        onlyInZh,
-      };
-    });
-
-    expect(result.onlyInEn, `Keys only in English (${result.onlyInEn.join(', ')})`).toEqual([]);
-    expect(result.onlyInZh, `Keys only in Chinese (${result.onlyInZh.join(', ')})`).toEqual([]);
-    expect(result.enCount).toBeGreaterThan(0);
-    expect(result.enCount).toEqual(result.zhCount);
+    expect(onlyInEn, `Keys only in English (${onlyInEn.join(', ')})`).toEqual([]);
+    expect(onlyInZh, `Keys only in Chinese (${onlyInZh.join(', ')})`).toEqual([]);
+    expect(enKeys.size).toBeGreaterThan(0);
+    expect(enKeys.size).toEqual(zhKeys.size);
   });
 });
 
