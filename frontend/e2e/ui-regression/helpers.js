@@ -2,7 +2,7 @@
  * Shared helpers for UI regression tests.
  */
 
-const LOCALES = ['en', 'zh-CN'];
+export const LOCALES = ['en', 'zh-CN'];
 
 /**
  * Walk DOM text nodes looking for untranslated i18n keys (dot-delimited patterns).
@@ -11,7 +11,7 @@ const LOCALES = ['en', 'zh-CN'];
  * @param {import('@playwright/test').Page} page
  * @returns {Promise<string[]>}
  */
-async function findI18nLeaks(page) {
+export async function findI18nLeaks(page) {
   return page.evaluate(() => {
     const walker = document.createTreeWalker(
       document.body,
@@ -35,7 +35,7 @@ async function findI18nLeaks(page) {
  * @param {import('@playwright/test').Page} page
  * @param {object} [overrides] - optional per-test overrides
  */
-async function mockApi(page, overrides = {}) {
+export async function mockApi(page, overrides = {}) {
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url);
     const path = url.pathname;
@@ -102,7 +102,7 @@ async function mockApi(page, overrides = {}) {
  * @param {boolean} [options.authed=false]
  * @param {object} [options.extraStorage={}]
  */
-async function seedStorage(page, { locale = 'en', authed = false, extraStorage = {} } = {}) {
+export async function seedStorage(page, { locale = 'en', authed = false, extraStorage = {} } = {}) {
   const storage = {
     locale,
     ...extraStorage,
@@ -117,10 +117,3 @@ async function seedStorage(page, { locale = 'en', authed = false, extraStorage =
     }
   }, storage);
 }
-
-module.exports = {
-  LOCALES,
-  findI18nLeaks,
-  mockApi,
-  seedStorage,
-};

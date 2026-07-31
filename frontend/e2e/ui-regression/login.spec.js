@@ -8,8 +8,8 @@
  *  - No i18n leaks (untranslated key patterns)
  *  - No console errors
  */
-const { test, expect } = require('@playwright/test');
-const { LOCALES, findI18nLeaks, mockApi, seedStorage } = require('./helpers.cjs');
+import { test, expect } from '@playwright/test';
+import { LOCALES, findI18nLeaks, mockApi, seedStorage } from './helpers.js';
 
 test.describe('Login page rendering', () => {
   for (const locale of LOCALES) {

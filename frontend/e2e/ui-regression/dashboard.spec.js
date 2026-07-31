@@ -8,8 +8,8 @@
  *  - Authenticated header shows user greeting and logout
  *  - No i18n leaks or console errors
  */
-const { test, expect } = require('@playwright/test');
-const { LOCALES, findI18nLeaks, mockApi, seedStorage } = require('./helpers.cjs');
+import { test, expect } from '@playwright/test';
+import { LOCALES, findI18nLeaks, mockApi, seedStorage } from './helpers.js';
 
 test.describe('Dashboard page', () => {
   for (const locale of LOCALES) {

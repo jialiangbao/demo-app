@@ -6,8 +6,8 @@
  *  - Language switcher changes locale and persists the choice
  *  - Both en and zh-CN locale files have the same set of keys (parity check)
  */
-const { test, expect } = require('@playwright/test');
-const { LOCALES, findI18nLeaks, mockApi, seedStorage } = require('./helpers.cjs');
+import { test, expect } from '@playwright/test';
+import { LOCALES, findI18nLeaks, mockApi, seedStorage } from './helpers.js';
 
 test.describe('i18n locale switching', () => {
   test('switching locale on login page updates text', async ({ page }) => {
