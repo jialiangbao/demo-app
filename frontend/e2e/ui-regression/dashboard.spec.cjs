@@ -9,7 +9,7 @@
  *  - No i18n leaks or console errors
  */
 const { test, expect } = require('@playwright/test');
-const { LOCALES, findI18nLeaks, mockApi, seedStorage } = require('./helpers');
+const { LOCALES, findI18nLeaks, mockApi, seedStorage } = require('./helpers.cjs');
 
 test.describe('Dashboard page', () => {
   for (const locale of LOCALES) {

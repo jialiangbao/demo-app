@@ -7,7 +7,7 @@
  *  - Both en and zh-CN locale files have the same set of keys (parity check)
  */
 const { test, expect } = require('@playwright/test');
-const { LOCALES, findI18nLeaks, mockApi, seedStorage } = require('./helpers');
+const { LOCALES, findI18nLeaks, mockApi, seedStorage } = require('./helpers.cjs');
 
 test.describe('i18n locale switching', () => {
   test('switching locale on login page updates text', async ({ page }) => {
