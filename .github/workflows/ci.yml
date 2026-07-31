@@ -69,12 +69,48 @@ jobs:
         run: npm run build
 
   # =========================================================
+  # Frontend: UI regression tests (Playwright, no backend)
+  # =========================================================
+  frontend-ui-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run UI regression tests
+        run: npm run test:ui
+
+      - name: Upload test artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+
+  # =========================================================
   # Docker: Build & Push images (main branch only)
   # =========================================================
   build-push:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
-    needs: [backend-test, frontend-build]
+    needs: [backend-test, frontend-build, frontend-ui-test]
     strategy:
       matrix:
         include:
@@ -233,13 +269,14 @@ jobs:
   # =========================================================
   ci-summary:
     runs-on: ubuntu-latest
-    needs: [backend-test, frontend-build, build-push, integration-test, deploy]
+    needs: [backend-test, frontend-build, frontend-ui-test, build-push, integration-test, deploy]
     if: always()
     steps:
       - name: Check results
         run: |
           echo "Backend tests:     ${{ needs.backend-test.result }}"
           echo "Frontend build:    ${{ needs.frontend-build.result }}"
+          echo "Frontend UI test:  ${{ needs.frontend-ui-test.result }}"
           echo "Image push:        ${{ needs.build-push.result }}"
           echo "Integration test:  ${{ needs.integration-test.result }}"
           echo "Deploy to test:    ${{ needs.deploy.result }}"
