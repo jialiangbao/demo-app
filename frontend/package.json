@@ -10,6 +10,7 @@
     "lint": "eslint . --ext .vue,.js",
     "test:ui": "playwright test --config=playwright.ui.config.cjs",
     "test:ui:headed": "playwright test --config=playwright.ui.config.cjs --headed",
+    "test:ui:slow": "set SLOWMO=1 && playwright test --config=playwright.ui.config.cjs --headed",
     "test:ui:ui": "playwright test --config=playwright.ui.config.cjs --ui",
     "test:ui:report": "playwright show-report"
   },
