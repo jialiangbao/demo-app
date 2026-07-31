@@ -93,9 +93,10 @@ jobs:
 
       - name: Run UI regression tests
         run: npm run test:ui
+        continue-on-error: false
 
-      - name: Upload test artifacts on failure
-        if: failure()
+      - name: Upload Playwright report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report

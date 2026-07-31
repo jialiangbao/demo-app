@@ -11,7 +11,7 @@ module.exports = {
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : 1,
-  reporter: process.env.CI ? 'list' : 'html',
+  reporter: [['list'], ['html', { open: 'never' }]],
   timeout: 30000,
   use: {
     baseURL,
