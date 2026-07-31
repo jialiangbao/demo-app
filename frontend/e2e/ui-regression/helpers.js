@@ -108,8 +108,8 @@ export async function seedStorage(page, { locale = 'en', authed = false, extraSt
     ...extraStorage,
   };
   if (authed) {
-    storage.access_token = 'mock-access-token';
-    storage.refresh_token = 'mock-refresh-token';
+    storage.accessToken = 'mock-access-token';
+    storage.refreshToken = 'mock-refresh-token';
   }
   await page.addInitScript((items) => {
     for (const [k, v] of Object.entries(items)) {
