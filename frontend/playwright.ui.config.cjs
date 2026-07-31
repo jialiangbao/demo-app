@@ -25,6 +25,6 @@ module.exports = {
     reuseExistingServer: !process.env.CI,
   },
   projects: [
-    { name: 'chromium', use: { channel: 'chromium' } },
+    { name: 'chrome', use: { channel: 'chrome' } },
   ],
 };

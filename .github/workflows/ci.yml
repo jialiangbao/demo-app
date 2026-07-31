@@ -88,8 +88,8 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright system dependencies
+        run: npx playwright install --with-deps chrome
 
       - name: Run UI regression tests
         run: npm run test:ui
